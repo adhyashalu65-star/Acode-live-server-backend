@@ -1,6 +1,23 @@
 import os
 import time
 import importlib
+import importlib.metadata
+import re
+
+def isInstalled(requirement):
+    # requirements.txt lines are package names (e.g. opentelemetry-distro), which are
+    # not always importable module names, so also look the package up by distribution name.
+    name = re.split(r'[<>=!~\[;\s]', requirement.strip(), maxsplit=1)[0]
+    try:
+        importlib.import_module(name)
+        return True
+    except Exception:
+        pass
+    try:
+        importlib.metadata.version(name)
+        return True
+    except Exception:
+        return False
 
 def check(requirementsFilePath, attempt=1, total_attempts=5, waitingTime=6):
     # requiremwentsFilePath = '/'.join(os.getcwd('').split('/'))
@@ -9,15 +26,11 @@ def check(requirementsFilePath, attempt=1, total_attempts=5, waitingTime=6):
         attempt += 1
         
         with open(requirementsFilePath, 'r') as f:
-            all_modules = f.read().splitlines()
+            all_modules = [l.strip() for l in f.read().splitlines() if l.strip() and not l.strip().startswith('#')]
             
             for m in all_modules:
-                try:
-                    print(f'Getting Ready, Just a Second..')
-                    importlib.import_module(m)
-                    #the main module name goes hear
-                except Exception as e:
-                    # print(e)
+                print(f'Getting Ready, Just a Second..')
+                if not isInstalled(m):
                     missing_modules.append(m)
                     
             for m in missing_modules:
