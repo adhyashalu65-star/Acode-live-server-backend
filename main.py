@@ -3,6 +3,7 @@ from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from jinja2 import Environment, FileSystemLoader
 from modules.port import get_available_port
+from modules import monitor
 #from modules.updater import updaterMethods
 from modules.logo import showLogo
 from appHandler import appHandler
@@ -13,7 +14,9 @@ showLogo()
 app = Flask(__name__)
 CORS(app)
 portList = [1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034]
-port = get_available_port(portList)
+# Hosting platforms (Railway) tell the app which port to listen on through PORT; Termux has no PORT, so it keeps scanning the list.
+port = int(os.environ['PORT']) if os.environ.get('PORT', '').isdigit() else get_available_port(portList)
+monitor.register(app, port)
 jsonData = {}
 BASE_DIR = None
 template_env = None
